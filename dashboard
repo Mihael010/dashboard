@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte Técnico NaSh | Análisis de Importación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        :root {
+            --primary: #1e293b;
+            --secondary: #334155;
+            --accent: #2563eb;
+            --border: #e2e8f0;
+            --bg-eng: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-eng);
+            color: var(--primary);
+        }
+
+        .engineering-grid {
+            background-image: radial-gradient(#cbd5e1 0.5px, transparent 0.5px);
+            background-size: 20px 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .btn-eng {
+            background: var(--primary);
+            color: white;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .btn-eng:hover {
+            background: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background-color: var(--primary);
+            color: white;
+            text-align: left;
+            padding: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:nth-child(even) {
+            background-color: #f1f5f9;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            .card { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="engineering-grid min-h-screen p-4 md:p-8">
+
+    <!-- Header -->
+    <header id="report-header" class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-start md:items-center border-b-2 border-slate-800 pb-4">
+        <div>
+            <h1 class="text-3xl font-bold uppercase tracking-tighter">Informe Técnico de Importaciones NaSh</h1>
+            <p class="text-slate-500 font-medium">Análisis Multianual de Volumen (TM) | Período 2019 - 2025</p>
+        </div>
+        <div class="mt-4 md:mt-0 flex gap-3 no-print">
+            <button onclick="exportToPDF()" class="btn-eng px-6 py-2 rounded flex items-center gap-2 font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                  <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                </svg>
+                DESCARGAR PDF
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto space-y-6" id="dashboard-content">
+        
+        <!-- Filtros e Indicadores Rápidos -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 no-print">
+            <div class="card p-4">
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Filtrar por País</label>
+                <select id="countryFilter" onchange="updateDashboard()" class="w-full bg-slate-100 border-none p-2 rounded font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="todos">Todos los Países</option>
+                    <option value="Argentina">Argentina</option>
+                    <option value="Bolivia">Bolivia</option>
+                    <option value="Brasil">Brasil</option>
+                    <option value="Chile">Chile</option>
+                    <option value="Colombia">Colombia</option>
+                    <option value="Ecuador">Ecuador</option>
+                </select>
+            </div>
+            <div class="card p-4 flex flex-col justify-center">
+                <span class="text-xs font-bold text-slate-500 uppercase">Total Acumulado</span>
+                <span id="statTotal" class="text-2xl font-bold mono">166,571 TM</span>
+            </div>
+            <div class="card p-4 flex flex-col justify-center border-l-4 border-blue-600">
+                <span class="text-xs font-bold text-slate-500 uppercase">Mercado Líder</span>
+                <span class="text-2xl font-bold">Chile (68.2%)</span>
+            </div>
+            <div class="card p-4 flex flex-col justify-center">
+                <span class="text-xs font-bold text-slate-500 uppercase">Promedio Anual</span>
+                <span id="statAvg" class="text-2xl font-bold mono">23,795 TM</span>
+            </div>
+        </div>
+
+        <!-- Gráficos Principales -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-6">
+                <h3 class="text-sm font-bold text-slate-800 mb-4 border-l-4 border-blue-600 pl-2">TENDENCIA HISTÓRICA (TM)</h3>
+                <div class="h-80">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            <div class="card p-6">
+                <h3 class="text-sm font-bold text-slate-800 mb-4 border-l-4 border-blue-600 pl-2">DISTRIBUCIÓN POR MERCADO (%)</h3>
+                <div class="h-80">
+                    <canvas id="distChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Detallada -->
+        <div class="card overflow-hidden">
+            <div class="bg-slate-800 text-white p-4 flex justify-between items-center">
+                <h3 class="font-bold text-sm uppercase tracking-widest">Desglose Operativo por Entidad</h3>
+                <span class="text-xs bg-slate-700 px-2 py-1 rounded">Unidad: Tonelada Métrica (TM)</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>País / Empresa</th>
+                            <th class="mono">2019</th>
+                            <th class="mono">2020</th>
+                            <th class="mono">2021</th>
+                            <th class="mono">2022</th>
+                            <th class="mono">2023</th>
+                            <th class="mono">2024</th>
+                            <th class="mono">2025</th>
+                            <th class="bg-blue-900 mono">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Se llena con JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto mt-12 pt-6 border-t border-slate-300 text-slate-400 text-xs flex justify-between">
+        <p>© 2024 Sistema de Reportabilidad NaSh - Ingeniería de Datos</p>
+        <p>Generado automáticamente | Datos Consolidados</p>
+    </footer>
+
+    <script>
+        const rawData = {
+            years: ['2019', '2020', '2021', '2022', '2023', '2024', '2025'],
+            summary: {
+                "Argentina": [1930, 1685, 2155, 1752, 2332, 1585, 935],
+                "Bolivia": [0, 10, 5, 0, 25, 20, 17],
+                "Brasil": [5627, 4593, 6325, 6120, 6250, 6840, 4555],
+                "Chile": [20489, 17946, 16528, 15971, 14733, 14847, 13182],
+                "Colombia": [22, 0, 18, 0, 0, 0, 0],
+                "Ecuador": [32, 0, 11, 26, 1, 1, 0]
+            },
+            companies: [
+                { country: "Argentina", name: "ABA COLOR SRL", data: [88, 104, 133, 79, 246, 0, 91] },
+                { country: "Argentina", name: "ANAN S.A.", data: [54, 36, 27, 56, 108, 54, 0] },
+                { country: "Argentina", name: "CUESSET S.A.", data: [370, 299, 186, 20, 291, 397, 223] },
+                { country: "Argentina", name: "CURTIEMBRE ARLEI S A", data: [523, 242, 682, 674, 558, 514, 305] },
+                { country: "Argentina", name: "MANSFIELD MINERA S.A.", data: [0, 324, 324, 325, 648, 433, 0] },
+                { country: "Chile", name: "DUPERIAL S A", data: [16767, 5611, 0, 7345, 14733, 14847, 12223] },
+                { country: "Chile", name: "NOURYON CHEMICALS ARG S.A.U", data: [4926, 3798, 0, 4412, 10738, 8586, 10027] },
+                { country: "Chile", name: "TDC, L.L.C.", data: [3316, 1814, 0, 2860, 660, 5823, 2197] },
+                { country: "Chile", name: "Empresa X 1", data: [3722, 12335, 16528, 8627, 0, 0, 0] }
+            ]
+        };
+
+        let trendChart, distChart;
+
+        function initDashboard() {
+            renderTable('todos');
+            renderCharts('todos');
+        }
+
+        function updateDashboard() {
+            const country = document.getElementById('countryFilter').value;
+            renderTable(country);
+            renderCharts(country);
+            updateStats(country);
+        }
+
+        function updateStats(country) {
+            let total = 0;
+            if (country === 'todos') {
+                total = 166571;
+            } else {
+                total = rawData.summary[country].reduce((a, b) => a + b, 0);
+            }
+            document.getElementById('statTotal').innerText = total.toLocaleString() + ' TM';
+            document.getElementById('statAvg').innerText = Math.round(total/7).toLocaleString() + ' TM';
+        }
+
+        function renderTable(filter) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const countriesToShow = filter === 'todos' ? Object.keys(rawData.summary) : [filter];
+
+            countriesToShow.forEach(country => {
+                // Fila de Resumen País
+                const countryData = rawData.summary[country];
+                const countryTotal = countryData.reduce((a, b) => a + b, 0);
+                
+                let row = `<tr class="bg-slate-200 font-bold">
+                    <td>${country.toUpperCase()}</td>
+                    ${countryData.map(val => `<td class="mono">${val.toLocaleString()}</td>`).join('')}
+                    <td class="bg-blue-100 mono">${countryTotal.toLocaleString()}</td>
+                </tr>`;
+                
+                // Empresas del país
+                const companies = rawData.companies.filter(c => c.country === country);
+                companies.forEach(comp => {
+                    const compTotal = comp.data.reduce((a, b) => a + b, 0);
+                    row += `<tr class="text-slate-600">
+                        <td class="pl-6 italic">${comp.name}</td>
+                        ${comp.data.map(val => `<td class="mono">${val.toLocaleString()}</td>`).join('')}
+                        <td class="mono">${compTotal.toLocaleString()}</td>
+                    </tr>`;
+                });
+                
+                tbody.innerHTML += row;
+            });
+        }
+
+        function renderCharts(filter) {
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            const ctxDist = document.getElementById('distChart').getContext('2d');
+
+            if (trendChart) trendChart.destroy();
+            if (distChart) distChart.destroy();
+
+            // Lógica de datos para Trend Chart
+            let datasets = [];
+            if (filter === 'todos') {
+                datasets = Object.keys(rawData.summary).map((country, index) => ({
+                    label: country,
+                    data: rawData.summary[country],
+                    borderColor: ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'][index],
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    tension: 0.3
+                }));
+            } else {
+                datasets = [{
+                    label: filter,
+                    data: rawData.summary[filter],
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    borderWidth: 3
+                }];
+            }
+
+            trendChart = new Chart(ctxTrend, {
+                type: 'line',
+                data: { labels: rawData.years, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } },
+                    scales: { 
+                        y: { beginAtZero: true, grid: { color: '#e2e8f0' }, title: { display: true, text: 'TM' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Lógica de datos para Distribution Chart
+            const distData = filter === 'todos' 
+                ? Object.values(rawData.summary).map(arr => arr.reduce((a, b) => a + b, 0))
+                : rawData.summary[filter];
+            
+            const distLabels = filter === 'todos' ? Object.keys(rawData.summary) : rawData.years;
+
+            distChart = new Chart(ctxDist, {
+                type: filter === 'todos' ? 'doughnut' : 'bar',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        data: distData,
+                        backgroundColor: ['#1e293b', '#334155', '#2563eb', '#475569', '#64748b', '#94a3b8']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } }
+                }
+            });
+        }
+
+        function exportToPDF() {
+            const element = document.body;
+            const opt = {
+                margin: [10, 10],
+                filename: 'Reporte_NaSh_Ingenieria.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            
+            // Ocultar botones antes de capturar
+            document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Restaurar botones
+                document.querySelectorAll('.no-print').forEach(el => el.style.display = 'flex');
+            });
+        }
+
+        window.onload = initDashboard;
+    </script>
+</body>
+</html>
